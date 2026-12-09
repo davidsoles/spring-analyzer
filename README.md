@@ -39,13 +39,13 @@ need to compile or run the analyzed project.
 The shaded, runnable JAR is generated at:
 
 ```text
-target/spring-analyzer-1.2.0.jar
+target/spring-analyzer-1.3.0.jar
 ```
 
 ## Usage
 
 ```bash
-java -jar target/spring-analyzer-1.2.0.jar [options] [repository-path]
+java -jar target/spring-analyzer-1.3.0.jar [options] [repository-path]
 ```
 
 If no repository path is provided, the current directory is used.
@@ -55,13 +55,13 @@ If no repository path is provided, the current directory is used.
 Print a table:
 
 ```bash
-java -jar target/spring-analyzer-1.2.0.jar /path/to/project
+java -jar target/spring-analyzer-1.3.0.jar /path/to/project
 ```
 
 Write JSON:
 
 ```bash
-java -jar target/spring-analyzer-1.2.0.jar \
+java -jar target/spring-analyzer-1.3.0.jar \
   --format json \
   --output endpoints.json \
   /path/to/project
@@ -70,13 +70,13 @@ java -jar target/spring-analyzer-1.2.0.jar \
 Write CSV:
 
 ```bash
-java -jar target/spring-analyzer-1.2.0.jar -f csv -o endpoints.csv /path/to/project
+java -jar target/spring-analyzer-1.3.0.jar -f csv -o endpoints.csv /path/to/project
 ```
 
 Include MVC view methods and test sources:
 
 ```bash
-java -jar target/spring-analyzer-1.2.0.jar \
+java -jar target/spring-analyzer-1.3.0.jar \
   --include-mvc \
   --include-tests \
   --absolute-paths \
@@ -86,19 +86,19 @@ java -jar target/spring-analyzer-1.2.0.jar \
 Show warnings and scan statistics:
 
 ```bash
-java -jar target/spring-analyzer-1.2.0.jar --verbose /path/to/project
+java -jar target/spring-analyzer-1.3.0.jar --verbose /path/to/project
 ```
 
 Show the event graph instead of endpoints:
 
 ```bash
-java -jar target/spring-analyzer-1.2.0.jar --events /path/to/project
+java -jar target/spring-analyzer-1.3.0.jar --events /path/to/project
 ```
 
 Show scheduled tasks:
 
 ```bash
-java -jar target/spring-analyzer-1.2.0.jar --scheduled /path/to/project
+java -jar target/spring-analyzer-1.3.0.jar --scheduled /path/to/project
 ```
 
 ### Options
@@ -139,7 +139,7 @@ breaking clients:
 ```json
 {
   "schemaVersion": 3,
-  "scannerVersion": "1.2.0",
+  "scannerVersion": "1.3.0",
   "schedulingEnabled": false,
   "endpoints": [
     {
@@ -390,7 +390,7 @@ JAVA_HOME=/path/to/jdk-21 ./mvnw clean verify
 
 - v1.1: event publisher/subscriber extraction and JSON schema 2.
 - v1.2: publisher origin classification.
-- Unreleased: scheduled task extraction and JSON schema 3.
+- v1.3: scheduled task extraction and JSON schema 3.
 - Next: component wiring.
 - Later: additional output formats and integrations.
 
