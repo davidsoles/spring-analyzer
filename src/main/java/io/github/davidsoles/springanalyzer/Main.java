@@ -48,7 +48,7 @@ public final class Main {
                             cli.includeMvcControllers(),
                             cli.absolutePaths()));
 
-            String rendered = Renderer.render(result, cli.format(), cli.events());
+            String rendered = Renderer.render(result, cli.format(), cli.events(), cli.scheduled());
 
             if (cli.output() != null) {
                 Path target = cli.output().toAbsolutePath().normalize();
@@ -86,6 +86,7 @@ public final class Main {
         boolean includeMvc = false;
         boolean absolutePaths = false;
         boolean events = false;
+        boolean scheduled = false;
         boolean verbose = false;
         OutputFormat format = OutputFormat.TABLE;
         Path output = null;
@@ -108,6 +109,7 @@ public final class Main {
                 case "--include-mvc" -> includeMvc = true;
                 case "--absolute-paths" -> absolutePaths = true;
                 case "--events" -> events = true;
+                case "--scheduled" -> scheduled = true;
                 case "-v", "--verbose" -> verbose = true;
                 case "-f", "--format" -> format = parseFormat(requireValue(args, ++i, argument));
                 case "-o", "--output" -> output = Path.of(requireValue(args, ++i, argument));
@@ -132,9 +134,23 @@ public final class Main {
         if (positional.size() > 1) {
             throw new CliException("Only one repository path is allowed");
         }
+        if (events && scheduled) {
+            throw new CliException("Only one of --events or --scheduled can be used");
+        }
 
         Path root = positional.isEmpty() ? Path.of(".") : Path.of(positional.get(0));
-        return new CliOptions(root, format, output, includeTests, includeMvc, absolutePaths, events, verbose, help, version);
+        return new CliOptions(
+                root,
+                format,
+                output,
+                includeTests,
+                includeMvc,
+                absolutePaths,
+                events,
+                scheduled,
+                verbose,
+                help,
+                version);
     }
 
     private static OutputFormat parseFormat(String value) {
@@ -156,7 +172,8 @@ public final class Main {
         output.println("""
                 Usage: java -jar spring-analyzer.jar [options] [repository-path]
 
-                Static analysis for Spring Boot: list REST endpoints and application events.
+                Static analysis for Spring Boot: list REST endpoints, application events,
+                and scheduled tasks.
 
                 Options:
                   -f, --format <table|json|csv>  Output format (default: table)
@@ -165,6 +182,7 @@ public final class Main {
                       --include-mvc              Include @Controller methods without @ResponseBody
                       --absolute-paths           Show absolute file paths
                       --events                   Show the event graph instead of endpoints
+                      --scheduled                Show scheduled tasks instead of endpoints
                   -v, --verbose                  Show warnings and statistics
                   -h, --help                     Show this help
                       --version                  Show the version
@@ -181,6 +199,7 @@ public final class Main {
             boolean includeMvcControllers,
             boolean absolutePaths,
             boolean events,
+            boolean scheduled,
             boolean verbose,
             boolean help,
             boolean version) {

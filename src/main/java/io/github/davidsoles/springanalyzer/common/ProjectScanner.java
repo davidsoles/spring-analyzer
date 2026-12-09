@@ -4,6 +4,8 @@ import io.github.davidsoles.springanalyzer.endpoints.Endpoint;
 import io.github.davidsoles.springanalyzer.endpoints.EndpointExtractor;
 import io.github.davidsoles.springanalyzer.events.EventExtractor;
 import io.github.davidsoles.springanalyzer.events.EventInfo;
+import io.github.davidsoles.springanalyzer.schedule.ScheduledTaskExtractor;
+import io.github.davidsoles.springanalyzer.schedule.SchedulingInfo;
 
 import com.github.javaparser.JavaParser;
 import com.github.javaparser.ParseResult;
@@ -91,7 +93,15 @@ public final class ProjectScanner {
 
         List<EventInfo> events = new EventExtractor(index, warnings, absoluteRoot, options).extract();
 
-        return new ScanResult(endpoints, events, List.copyOf(warnings), filesScanned);
+        SchedulingInfo scheduling = new ScheduledTaskExtractor(index, warnings, absoluteRoot, options).extract();
+
+        return new ScanResult(
+                endpoints,
+                events,
+                scheduling.tasks(),
+                scheduling.enabled(),
+                List.copyOf(warnings),
+                filesScanned);
     }
 
     private static boolean shouldScan(Path root, ScanOptions options, Path file) {

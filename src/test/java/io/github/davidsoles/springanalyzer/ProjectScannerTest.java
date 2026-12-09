@@ -32,6 +32,8 @@ class ProjectScannerTest {
         assertEquals(25, result.endpoints().size());
         assertEquals(10, result.controllerCount());
         assertEquals(17, result.filesScanned());
+        assertFalse(result.schedulingEnabled());
+        assertEquals(0, result.scheduledTaskCount());
         assertTrue(result.warnings().isEmpty(), () -> String.join("\n", result.warnings()));
     }
 
@@ -160,7 +162,7 @@ class ProjectScannerTest {
 
         String json = Renderer.render(result, OutputFormat.JSON);
         assertTrue(json.startsWith("{\n"));
-        assertTrue(json.contains("\"schemaVersion\": 2"));
+        assertTrue(json.contains("\"schemaVersion\": 3"));
         assertTrue(json.contains("\"scannerVersion\": \"" + Version.VERSION + "\""));
         assertTrue(json.contains("\"endpoints\": ["));
         assertTrue(json.contains("\"path\": \"/api/users\""));

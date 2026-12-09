@@ -1,6 +1,4 @@
-package io.github.davidsoles.springanalyzer.endpoints;
-
-import io.github.davidsoles.springanalyzer.common.SourceIndex;
+package io.github.davidsoles.springanalyzer.common;
 
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
@@ -22,7 +20,7 @@ import java.util.Set;
  * Resolves String expressions from annotations: literals, concatenations,
  * constants declared in the repository, and a few well-known Spring constants.
  */
-final class ConstantResolver {
+public final class ConstantResolver {
 
     private static final Map<String, String> BUILT_INS = Map.ofEntries(
             Map.entry("APPLICATION_JSON_VALUE", "application/json"),
@@ -42,12 +40,12 @@ final class ConstantResolver {
     private final SourceIndex index;
     private final Set<String> warnings;
 
-    ConstantResolver(SourceIndex index, Set<String> warnings) {
+    public ConstantResolver(SourceIndex index, Set<String> warnings) {
         this.index = index;
         this.warnings = warnings;
     }
 
-    String resolveOrRaw(Expression expression, Node context) {
+    public String resolveOrRaw(Expression expression, Node context) {
         Optional<String> resolved = resolve(expression, context);
         if (resolved.isPresent()) {
             return resolved.get();

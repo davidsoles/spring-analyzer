@@ -4,6 +4,7 @@ import io.github.davidsoles.springanalyzer.endpoints.Endpoint;
 import io.github.davidsoles.springanalyzer.events.EventInfo;
 import io.github.davidsoles.springanalyzer.events.EventListenerInfo;
 import io.github.davidsoles.springanalyzer.events.EventPublisherInfo;
+import io.github.davidsoles.springanalyzer.schedule.ScheduledTaskInfo;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,10 +21,22 @@ public final class Renderer {
     }
 
     public static String render(ScanResult result, OutputFormat format, boolean events) {
+        return render(result, format, events, false);
+    }
+
+    public static String render(
+            ScanResult result,
+            OutputFormat format,
+            boolean events,
+            boolean scheduled) {
         return switch (format) {
-            case TABLE -> events ? eventTable(result) : table(result);
+            case TABLE -> scheduled
+                    ? scheduledTable(result)
+                    : events ? eventTable(result) : table(result);
             case JSON -> json(result);
-            case CSV -> events ? eventCsv(result) : csv(result.endpoints());
+            case CSV -> scheduled
+                    ? scheduledCsv(result)
+                    : events ? eventCsv(result) : csv(result.endpoints());
         };
     }
 
@@ -141,6 +154,97 @@ public final class Renderer {
         return output.toString();
     }
 
+    private static String scheduledTable(ScanResult result) {
+        List<ScheduledTaskInfo> tasks = result.scheduledTasks();
+
+        int handlerWidth = Math.min(52, Math.max(7, tasks.stream()
+                .mapToInt(task -> task.handler().length())
+                .max()
+                .orElse(7)));
+        int typeWidth = Math.max(6, tasks.stream()
+                .mapToInt(task -> task.scheduleType().length())
+                .max()
+                .orElse(6));
+        int scheduleWidth = Math.min(48, Math.max(8, tasks.stream()
+                .mapToInt(task -> scheduleSummary(task).length())
+                .max()
+                .orElse(8)));
+        int sourceWidth = Math.min(80, Math.max(6, tasks.stream()
+                .mapToInt(task -> scheduledSource(task).length())
+                .max()
+                .orElse(6)));
+
+        String rowFormat = "%-" + handlerWidth + "s  %-" + typeWidth + "s  %-"
+                + scheduleWidth + "s  %-" + sourceWidth + "s%n";
+
+        StringBuilder output = new StringBuilder();
+        output.append(String.format(Locale.ROOT, rowFormat, "HANDLER", "TYPE", "SCHEDULE", "SOURCE"));
+        output.append(String.format(Locale.ROOT, rowFormat,
+                "-".repeat(handlerWidth),
+                "-".repeat(typeWidth),
+                "-".repeat(scheduleWidth),
+                "-".repeat(sourceWidth)));
+
+        for (ScheduledTaskInfo task : tasks) {
+            output.append(String.format(Locale.ROOT, rowFormat,
+                    truncate(task.handler(), handlerWidth),
+                    truncate(task.scheduleType(), typeWidth),
+                    truncate(scheduleSummary(task), scheduleWidth),
+                    truncate(scheduledSource(task), sourceWidth)));
+        }
+
+        if (tasks.isEmpty()) {
+            output.append("(no scheduled tasks found)\n");
+        }
+
+        output.append('\n')
+                .append(result.scheduledTaskCount()).append(" scheduled tasks | ")
+                .append(result.scheduledClassCount()).append(" classes | ")
+                .append(result.schedulingEnabled() ? "scheduling enabled" : "scheduling not enabled")
+                .append(" | ")
+                .append(result.filesScanned()).append(" Java files\n");
+
+        if (!result.warnings().isEmpty()) {
+            output.append(result.warnings().size())
+                    .append(" warnings (use --verbose to view them)\n");
+        }
+
+        return output.toString();
+    }
+
+    private static String scheduleSummary(ScheduledTaskInfo task) {
+        if (task.scheduleType().equals("unknown")) {
+            return "(unspecified)";
+        }
+
+        String value = switch (task.scheduleType()) {
+            case "cron" -> task.cron();
+            case "fixed-rate" -> task.fixedRate();
+            case "fixed-delay" -> task.fixedDelay();
+            default -> "";
+        };
+
+        StringBuilder summary = new StringBuilder(value);
+        if (!task.timeUnit().isEmpty()) {
+            summary.append(' ').append(task.timeUnit());
+        }
+        if (!task.initialDelay().isEmpty()) {
+            summary.append(" (initial ").append(task.initialDelay());
+            if (!task.timeUnit().isEmpty()) {
+                summary.append(' ').append(task.timeUnit());
+            }
+            summary.append(')');
+        }
+        if (!task.zone().isEmpty() && task.scheduleType().equals("cron")) {
+            summary.append(" (").append(task.zone()).append(')');
+        }
+        return summary.toString();
+    }
+
+    private static String scheduledSource(ScheduledTaskInfo task) {
+        return task.file() + ":" + task.line();
+    }
+
     private static List<EventRow> eventRows(ScanResult result) {
         List<EventRow> rows = new ArrayList<>();
 
@@ -200,8 +304,9 @@ public final class Renderer {
     private static String json(ScanResult result) {
         StringBuilder output = new StringBuilder();
         output.append("{\n")
-                .append("  \"schemaVersion\": 2,\n")
+                .append("  \"schemaVersion\": 3,\n")
                 .append("  \"scannerVersion\": ").append(jsonString(Version.VERSION)).append(",\n")
+                .append("  \"schedulingEnabled\": ").append(result.schedulingEnabled()).append(",\n")
                 .append("  \"endpoints\": [\n");
 
         List<Endpoint> endpoints = result.endpoints();
@@ -288,6 +393,35 @@ public final class Renderer {
             output.append("      ]\n")
                     .append("    }");
             if (i + 1 < events.size()) {
+                output.append(',');
+            }
+            output.append('\n');
+        }
+
+        output.append("  ],\n")
+                .append("  \"scheduledTasks\": [\n");
+
+        List<ScheduledTaskInfo> scheduledTasks = result.scheduledTasks();
+        for (int i = 0; i < scheduledTasks.size(); i++) {
+            ScheduledTaskInfo task = scheduledTasks.get(i);
+            output.append("    {\n")
+                    .append("      \"handler\": ").append(jsonString(task.handler())).append(",\n")
+                    .append("      \"classFqn\": ").append(jsonString(task.classFqn())).append(",\n")
+                    .append("      \"methodName\": ").append(jsonString(task.methodName())).append(",\n")
+                    .append("      \"declaredIn\": ").append(jsonString(task.declaredIn())).append(",\n")
+                    .append("      \"annotation\": ").append(jsonString(task.annotation())).append(",\n")
+                    .append("      \"scheduleType\": ").append(jsonString(task.scheduleType())).append(",\n")
+                    .append("      \"cron\": ").append(jsonString(task.cron())).append(",\n")
+                    .append("      \"fixedRate\": ").append(jsonString(task.fixedRate())).append(",\n")
+                    .append("      \"fixedDelay\": ").append(jsonString(task.fixedDelay())).append(",\n")
+                    .append("      \"initialDelay\": ").append(jsonString(task.initialDelay())).append(",\n")
+                    .append("      \"zone\": ").append(jsonString(task.zone())).append(",\n")
+                    .append("      \"timeUnit\": ").append(jsonString(task.timeUnit())).append(",\n")
+                    .append("      \"file\": ").append(jsonString(task.file())).append(",\n")
+                    .append("      \"line\": ").append(task.line()).append(",\n")
+                    .append("      \"methodLine\": ").append(task.methodLine()).append("\n")
+                    .append("    }");
+            if (i + 1 < scheduledTasks.size()) {
                 output.append(',');
             }
             output.append('\n');
@@ -409,6 +543,32 @@ public final class Renderer {
                         .append(csvField(listener.condition())).append(',')
                         .append(csvField(event.publisherOrigin())).append('\n');
             }
+        }
+
+        return output.toString();
+    }
+
+    private static String scheduledCsv(ScanResult result) {
+        StringBuilder output = new StringBuilder();
+        output.append("handler,class_fqn,method,declared_in,annotation,schedule_type,"
+                + "cron,fixed_rate,fixed_delay,initial_delay,zone,time_unit,file,line,method_line\n");
+
+        for (ScheduledTaskInfo task : result.scheduledTasks()) {
+            output.append(csvField(task.handler())).append(',')
+                    .append(csvField(task.classFqn())).append(',')
+                    .append(csvField(task.methodName())).append(',')
+                    .append(csvField(task.declaredIn())).append(',')
+                    .append(csvField(task.annotation())).append(',')
+                    .append(csvField(task.scheduleType())).append(',')
+                    .append(csvField(task.cron())).append(',')
+                    .append(csvField(task.fixedRate())).append(',')
+                    .append(csvField(task.fixedDelay())).append(',')
+                    .append(csvField(task.initialDelay())).append(',')
+                    .append(csvField(task.zone())).append(',')
+                    .append(csvField(task.timeUnit())).append(',')
+                    .append(csvField(task.file())).append(',')
+                    .append(task.line()).append(',')
+                    .append(task.methodLine()).append('\n');
         }
 
         return output.toString();

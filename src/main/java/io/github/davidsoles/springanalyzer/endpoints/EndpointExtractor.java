@@ -1,5 +1,6 @@
 package io.github.davidsoles.springanalyzer.endpoints;
 
+import io.github.davidsoles.springanalyzer.common.ConstantResolver;
 import io.github.davidsoles.springanalyzer.common.ScanOptions;
 import io.github.davidsoles.springanalyzer.common.SourceFiles;
 import io.github.davidsoles.springanalyzer.common.SourceIndex;

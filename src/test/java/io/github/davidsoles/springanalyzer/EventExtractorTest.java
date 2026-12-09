@@ -116,7 +116,7 @@ class EventExtractorTest {
         ScanResult result = new ProjectScanner().scan(root, ScanOptions.defaults());
         String json = Renderer.render(result, OutputFormat.JSON);
 
-        assertTrue(json.contains("\"schemaVersion\": 2"));
+        assertTrue(json.contains("\"schemaVersion\": 3"));
         assertTrue(json.contains("\"events\": ["));
         assertTrue(json.contains("\"eventSimpleName\": \"OrderCreatedEvent\""));
         assertTrue(json.contains("\"publisherOrigin\": \"application\""));

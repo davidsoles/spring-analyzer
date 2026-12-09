@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Spring scheduled task extraction: `@Scheduled`, `@Schedules`, composed
+  annotations, inherited methods, and `@EnableScheduling` detection.
+- Scheduled task table and CSV output via `--scheduled`.
+- JSON schema version 3 with a `scheduledTasks` array and a `schedulingEnabled`
+  flag.
+
 ### Planned
 
-- Scheduled task extraction
 - Component wiring analysis
 - Additional output formats
 
